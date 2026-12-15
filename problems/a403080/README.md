@@ -1,6 +1,8 @@
 # A403080 research notebook
 
-**Last research session — 15 December 2026.** Start with the [board example](../../README.md) or the [illustrated one-line proof](previous/Two-fewer-diagonals.pdf). The [source record](SOURCES.md) distinguishes the earlier public work from the extensions in this folder.
+[Mathematics](../../README.md) · [Board examples and research record](OVERVIEW.md) · [Open questions](OVERVIEW.md#next-investigation)
+
+**Last research session — 15 December 2026.** Start with the [board example](OVERVIEW.md) or the [illustrated one-line proof](previous/Two-fewer-diagonals.pdf). The [source record](SOURCES.md) distinguishes the earlier public work from the extensions in this folder.
 
 ## Paper
 

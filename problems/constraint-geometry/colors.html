@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can you reach all ten? · Eight cells, three colors</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #162e42;
+  --muted: #496173;
+  --line: #cad6db;
+  --sea: #00685e;
+  --warm: #a53d17;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 16px/1.48 system-ui, sans-serif;
+  color: var(--ink);
+  background: #f3f6f5;
+}
+button, select { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, select:focus-visible, summary:focus-visible {
+  outline: 3px solid #ae4809;
+  outline-offset: 3px;
+}
+button:disabled { cursor: default; }
+main { width: min(1080px, 94%); margin: 0 auto; padding: 26px 0 32px; }
+header, .toolbar, .boardHead, .listHead, .walk, .listFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.eyebrow, .small, .groupTitle {
+  font-size: 0.74rem;
+  font-weight: 750;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.eyebrow { color: var(--sea); }
+.small { color: var(--muted); }
+h1, h2, p { margin: 0; }
+h1 { font: bold clamp(2rem, 4vw, 3.05rem)/1.15 Georgia, serif; margin: 5px 0 8px; }
+h2 { font-size: 1.12rem; }
+.intro { max-width: 69ch; }
+.switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #e0e8e7;
+  border-radius: 9px;
+}
+.switch button, button.action, select {
+  min-height: 40px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: .89rem;
+  font-weight: 650;
+  padding: 7px 12px;
+}
+.switch button { background: transparent; }
+.switch [aria-pressed=true] { background: var(--ink); color: white; }
+.switch [aria-pressed=false]:hover, button.secondary:hover { background: #d1e2df; }
+.toolbar { margin-top: 17px; }
+.summary { font: bold clamp(1.16rem, 2.4vw, 1.48rem)/1.25 Georgia, serif; color: var(--sea); }
+.board {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  margin-top: 13px;
+  display: grid;
+  grid-template-columns: 1.53fr 1fr;
+}
+.display, .controls { padding: 17px 20px; min-width: 0; }
+.controls { border-left: 1px solid var(--line); background: #f9fbfb; border-radius: 0 13px 13px 0; }
+.sequence { display: flex; align-items: center; flex: 1; min-width: 0; }
+.cell {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-width: 0;
+  border-radius: 5px;
+  font-weight: 750;
+  line-height: 1;
+}
+.A { background: #2d526e; color: white; }
+.B { background: #ebbf66; color: #432900; }
+.C { background: #087163; color: white; }
+.big { margin: 24px 0 15px; }
+.big .cell {
+  position: relative;
+  height: clamp(38px, 5vw, 56px);
+  font-size: clamp(1rem, 2vw, 1.4rem);
+}
+.big .cell[data-site]::before {
+  content: attr(data-site);
+  position: absolute;
+  top: -18px;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.changed::after {
+  content: "";
+  position: absolute;
+  height: 4px;
+  width: 90%;
+  bottom: -7px;
+  background: var(--warm);
+  border-radius: 3px;
+}
+.bond { width: 4.3%; color: var(--muted); font-weight: 600; text-align: center; }
+.bond.equal { color: var(--warm); background: #ffebd7; border-radius: 4px; font-weight: 850; }
+.note, .listHead p, .listFoot, details { color: var(--muted); font-size: .88rem; }
+.note b { color: var(--warm); }
+.walk { justify-content: flex-start; gap: 7px; }
+.walk label { font-weight: 650; font-size: .88rem; }
+select { background: white; border-color: var(--line); padding-inline: 5px; }
+button.step { color: white; background: var(--sea); }
+button.step:hover:enabled { background: #004f48; }
+button.step:disabled { background: #dce4e6; color: #4c5f67; }
+button.secondary { border-color: var(--line); background: white; }
+#route { margin: 10px 0 4px; font-weight: 700; font-size: .92rem; }
+#action { font-size: .87rem; color: var(--muted); }
+.listHead { margin: 21px 0 10px; }
+.group {
+  position: relative;
+  padding: 10px;
+  background: #e6eded;
+  border-radius: 11px;
+}
+.groupTitle { margin: 1px 0 8px 4px; color: #425c6d; }
+.group + .group { background: #e8e9f1; }
+.groups, .rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.groups.single { grid-template-columns: 1fr; }
+.rows { grid-template-columns: 1fr; gap: 6px; }
+.single .rows { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; grid-template-rows: repeat(5, auto); gap: 6px 12px; }
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 10px;
+  background: #fff;
+  border-radius: 7px;
+  border: 2px solid transparent;
+  text-align: left;
+}
+.choice:hover { border-color: #7391a4; }
+.choice .cell { height: 28px; font-size: .9rem; border-radius: 4px; }
+.choice .bond { font-size: .64rem; }
+.choice .bond.equal { font-size: .88rem; }
+.number { font-size: .88rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.distance { width: 6.1em; text-align: right; font-size: .8rem; font-weight: 650; }
+.here { color: white; background: var(--ink); }
+.here .bond:not(.equal) { color: white; }
+.next { border-color: var(--sea); color: var(--sea); background: #edfffa; }
+.far { background: #f4f5f8; color: #506071; }
+.far .sequence { filter: grayscale(.8); }
+.goal .number { text-decoration: underline double; text-underline-offset: 4px; }
+.listFoot { justify-content: flex-start; gap: 8px; margin: 8px 2px 0; }
+details { margin: 17px 0; border-top: 1px solid var(--line); padding-top: 13px; }
+summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+details p { max-width: 85ch; margin: 8px 0; }
+@media (max-width: 935px) {
+  .board { grid-template-columns: 1.15fr 1fr; }
+  .display, .controls { padding: 14px; }
+  .choice { gap: 6px; padding: 5px 6px; }
+  .choice .cell { font-size: .8rem; }
+}
+@media (max-width: 790px) {
+  main { max-width: 595px; padding-top: 15px; }
+  .board, .groups, .single .rows { grid-template-columns: 1fr; }
+  .single .rows { grid-auto-flow: row; grid-template-rows: auto; }
+  .controls { border: none; border-top: 1px solid var(--line); border-radius: 0 0 13px 13px; }
+  .toolbar { align-items: flex-start; flex-direction: column; }
+  .switch { width: 100%; }
+  .switch button { padding-inline: 4px; flex: 1; }
+}
+@media (max-width: 425px) {
+  .choice { gap: 5px; padding-inline: 4px; }
+  .choice .distance { font-size: .7rem; width: 5.8em; }
+  .choice .cell { height: 23px; font-size: .75rem; }
+  .choice .bond:not(.equal) { font-size: 0; width: 2%; }
+  .choice .bond.equal { width: 5%; }
+  .big .bond { font-size: .78rem; }
+  .group { padding: 7px; }
+  button.action { padding-inline: 7px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="eyebrow">Eight cells · Three colors</div>
+      <h1>Can you reach all ten?</h1>
+      <p class="intro">Keep both ends A. Neighbors joined by <b>=</b> must match. Every other pair of neighbors must differ.
+        In one move, recolor <strong>one cell or two adjacent cells</strong> while keeping every rule.</p>
+    </div>
+  </header>
+  <div class="toolbar">
+    <div class="switch" role="group" aria-label="Choose the matching neighbors">
+      <button type="button" id="split" aria-pressed="true">3 = 4 &nbsp;·&nbsp; 6 = 7</button>
+      <button type="button" id="joined" aria-pressed="false">4 = 5 &nbsp;·&nbsp; 6 = 7</button>
+    </div>
+    <p class="summary" id="summary" aria-live="polite"></p>
+  </div>
+  <section class="board" aria-label="Explore a shortest route">
+    <div class="display">
+      <div class="boardHead"><h2 id="current"></h2><span class="small">Ends fixed</span></div>
+      <div class="sequence big" id="board" aria-hidden="true"></div>
+      <p class="note" id="note"></p>
+    </div>
+    <div class="controls">
+      <div class="walk">
+        <label for="target">Go to row</label>
+        <select id="target"></select>
+        <button type="button" class="action step" id="step">Step →</button>
+        <button type="button" class="action secondary" id="reset">Reset</button>
+      </div>
+      <div role="status" aria-atomic="true">
+        <p id="route"></p>
+        <p id="action"></p>
+      </div>
+    </div>
+  </section>
+  <div class="listHead">
+    <h2>All ten legal rows</h2>
+    <p>Choose any row as a starting point. Only <strong>Step</strong> follows a legal move.</p>
+  </div>
+  <div class="groups" id="groups"></div>
+  <p class="listFoot">A green outline means one move away. The number of moves is the shortest distance.
+    A double underline marks your target.</p>
+  <details>
+    <summary>Why does moving one equality change the answer?</summary>
+    <p>Read the five changes of color from left to right. Call A → B → C → A clockwise and the reverse direction counterclockwise. To return to A in five changes, exactly one or exactly four of them must be clockwise.</p>
+    <p>Changing one whole block of equal cells can swap the order of two opposite turns. This lets the single minority turn move anywhere. It preserves the number of clockwise turns, giving two sets of five.</p>
+    <p>With 4 = 5, cells 2 and 3 can change together. When the first four colors are A B C A, a move to A C B A reverses three turns at once. This connects the two sets. With 3 = 4, every pair of neighboring interior blocks takes at least three cells, so this move is impossible.</p>
+    <p>The explorer tries all 729 choices for the six interior cells. It checks the rules, compares every pair of legal rows and finds shortest routes by breadth-first search. Row numbers track the same five turns when the rules change.</p>
+  </details>
+  <noscript>Enable JavaScript to explore the ten rows. All calculations run locally.</noscript>
+</main>
+<script>
+"use strict";
+function changes(a, b) {
+  return [...a].flatMap((c, i) => c === b[i] ? [] : [i]);
+}
+
+function ordering(row) {
+  const steps = [];
+  for (let i = 1; i < row.length; i++) {
+    const delta = (row.charCodeAt(i) - row.charCodeAt(i - 1) + 3) % 3;
+    if (delta) steps.push(delta);
+  }
+  return steps.filter(x => x === 1).length === 1
+    ? steps.indexOf(1) : 5 + steps.indexOf(2);
+}
+
+function distances(neighbors, source) {
+  const d = neighbors.map(() => Infinity);
+  d[source] = 0;
+  const queue = [source];
+  for (let i = 0; i < queue.length; i++) {
+    const u = queue[i];
+    for (const v of neighbors[u]) {
+      if (!Number.isFinite(d[v])) {
+        d[v] = d[u] + 1;
+        queue.push(v);
+      }
+    }
+  }
+  return d;
+}
+
+function model(first) {
+  const equal = [first, 6];
+  const rows = [];
+  for (let x = 0; x < 3**6; x++) {
+    const row = "A" + [...x.toString(3).padStart(6, "0")].map(c => "ABC"[+c]).join("") + "A";
+    if ([...row.slice(1)].every((c, i) => (row[i] === c) === equal.includes(i + 1))) rows.push(row);
+  }
+  rows.sort((a, b) => ordering(a) - ordering(b));
+  const neighbors = rows.map(a => rows.flatMap((b, j) => {
+    const dif = changes(a, b);
+    return dif.length && dif.at(-1) - dif[0] < 2 ? [j] : [];
+  }));
+  const dist = rows.map((_, i) => distances(neighbors, i));
+  const groups = [];
+  for (let i = 0; i < rows.length; i++) {
+    if (!groups.some(group => group.includes(i))) {
+      groups.push(dist[i].flatMap((d, j) => Number.isFinite(d) ? [j] : []));
+    }
+  }
+  return {equal, rows, neighbors, dist, groups};
+}
+
+function routeTo(graph, from, target) {
+  if (!Number.isFinite(graph.dist[from][target])) return [];
+  const route = [from];
+  while (from !== target) {
+    from = graph.neighbors[from].find(i => graph.dist[i][target] === graph.dist[from][target] - 1);
+    route.push(from);
+  }
+  return route;
+}
+
+const byId = id => document.getElementById(id);
+const idText = i => String(i + 1).padStart(2, "0");
+const models = [model(3), model(4)];
+let graph = models[0], current = 0, target = 9;
+
+function sequence(row, highlights = []) {
+  return [...row].map((c, i) => {
+    const equal = graph.equal.includes(i);
+    const bond = i ? '<span class="bond' + (equal ? ' equal">=' : '">≠') + '</span>' : '';
+    const badge = '<span data-site="' + (i + 1) + '" class="cell ' + c +
+      (highlights.includes(i) ? ' changed' : '') + '">' + c + '</span>';
+    return bond + badge;
+  }).join("");
+}
+
+function render(highlights = []) {
+  const joined = graph === models[1];
+  byId("split").setAttribute("aria-pressed", String(!joined));
+  byId("joined").setAttribute("aria-pressed", String(joined));
+  byId("summary").textContent = graph.rows.length + " colorings · " +
+    (graph.groups.length === 1 ? "one connected group" : "two groups of five");
+  byId("current").textContent = "Row " + idText(current);
+  byId("board").innerHTML = sequence(graph.rows[current], highlights);
+  byId("note").innerHTML = joined
+    ? "Cells <b>2 and 3</b> can now change together. This lets you cross between the two sets."
+    : "Cells <b>3 and 4</b> have to match. Changing cells 2 and 3 together would require changing cell 4 as well.";
+  byId("target").value = String(target);
+  const route = routeTo(graph, current, target);
+  byId("step").disabled = route.length < 2;
+  byId("route").textContent = !route.length ? "No route from " + idText(current) + " to " + idText(target) + "."
+    : route.length === 1 ? "You’re at row " + idText(target) + "."
+    : route.map(idText).join(" → ");
+  const changed = highlights.length ? "Changed " +
+    (highlights.length === 1 ? "cell " : "cells ") + highlights.map(i => i + 1).join(" and ") + ". " : "";
+  byId("action").textContent = changed + (!route.length
+    ? "Try moving the first equality one place to the right."
+    : route.length === 1 ? "Choose a new target to keep exploring."
+    : (route.length - 1) + (route.length === 2 ? " move left." : " moves left."));
+  const panel = byId("groups");
+  panel.classList.toggle("single", graph.groups.length === 1);
+  panel.replaceChildren();
+  graph.groups.forEach((indices, g) => {
+    const group = document.createElement("section");
+    group.className = "group";
+    const heading = document.createElement("h2");
+    heading.className = "groupTitle";
+    heading.textContent = "Group " + (g + 1) + " · " + indices.length + " rows";
+    const list = document.createElement("div");
+    list.className = "rows";
+    for (const i of indices) {
+      const d = graph.dist[current][i];
+      const button = document.createElement("button");
+      const status = d === 0 ? "Here" : d === 1 ? "1 move" : Number.isFinite(d) ? d + " moves" : "No route";
+      button.id = "row-" + i;
+      button.type = "button";
+      button.className = "choice " + (d === 0 ? "here" : d === 1 ? "next" : !Number.isFinite(d) ? "far" : "") +
+        (i === target ? " goal" : "");
+      button.setAttribute("aria-pressed", String(i === current));
+      button.setAttribute("aria-label", "Set start to row " + idText(i) + ", " +
+        [...graph.rows[i]].join(" ") + ", " + status + (i === target ? ", target" : ""));
+      button.innerHTML = '<span class="number">' + idText(i) + '</span><span class="sequence">' +
+        sequence(graph.rows[i]) + '</span><span class="distance">' + status + '</span>';
+      button.onclick = () => {
+        current = i;
+        render();
+        byId("row-" + i).focus({preventScroll: true});
+      };
+      list.append(button);
+    }
+    group.append(heading, list);
+    panel.append(group);
+  });
+}
+
+graph.rows.forEach((_, i) => byId("target").add(new Option(idText(i), String(i))));
+byId("split").onclick = () => { graph = models[0]; render(); };
+byId("joined").onclick = () => { graph = models[1]; render(); };
+byId("target").onchange = e => { target = Number(e.target.value); render(); };
+byId("reset").onclick = () => { current = 0; target = 9; render(); };
+byId("step").onclick = () => {
+  const path = routeTo(graph, current, target);
+  if (path.length < 2) return;
+  const diff = changes(graph.rows[current], graph.rows[path[1]]);
+  current = path[1];
+  render(diff);
+  if (current === target) byId("target").focus({preventScroll: true});
+};
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,400 @@
+% Compile with XeLaTeX (two passes) or Tectonic.
+% The four vector PDFs can be regenerated with figures.py.
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=27mm,right=27mm,top=26mm,bottom=25mm,headheight=23pt,headsep=15pt,footskip=27pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,graphicx,booktabs,xcolor,microtype,fancyhdr}
+\definecolor{ink}{HTML}{142D42}
+\definecolor{sea}{HTML}{006958}
+\definecolor{muted}{HTML}{476074}
+\definecolor{hair}{HTML}{B3C8C9}
+\usepackage[unicode,colorlinks=true,linkcolor=sea,citecolor=sea,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={Reachability and sharp distance bounds for reversible switch networks},
+ pdfauthor={Nicolas Mendez},
+ pdfsubject={Connected components of locally constrained reversible updates},
+ pdfkeywords={reconfiguration, constrained dynamics, trapspaces, unate gates, graph diameter}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{muted}Reversible switch networks}
+\fancyhead[R]{\sffamily\small\color{muted}\nouppercase{\leftmark}}
+\fancyfoot[L]{\sffamily\footnotesize\color{muted}Mathematics project \enspace / \enspace Research draft \enspace / \enspace 15 December 2026}
+\fancyfoot[R]{\sffamily\small\bfseries\color{sea}\thepage}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{hair}\leaders\hrule height .5pt\hfill}}
+\fancypagestyle{opening}{\fancyhead{}\renewcommand{\headrulewidth}{0pt}\renewcommand{\headrule}{}}
+\linespread{1.08}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.7pt plus .6pt minus .5pt}
+\setlength{\emergencystretch}{1em}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\raggedbottom
+\newcommand{\sect}[2]{\section{\texorpdfstring{\color{ink}#1}{#1}}\markboth{#2}{}}
+\newcommand{\sub}[1]{\par\addvspace{5pt}{\sffamily\bfseries\color{sea}#1}\par\nobreak}
+\newcommand{\captext}[2]{\par\nobreak{\small\color{muted}\textsf{\textbf{Figure #1.}}\enspace #2\par}}
+\newcommand{\fig}[3]{\par\addvspace{3pt}\noindent\includegraphics[width=\linewidth]{figures/#1.pdf}\par\captext{#2}{#3}}
+\newcommand{\statement}[2]{\par\addvspace{4pt}\noindent{\bfseries\color{sea}#1.}\enspace #2\par}
+\newcommand{\End}{\unskip\nobreak\hfill\(\square\)}
+\newcommand{\cl}{\mathcal M}
+\newcommand{\boxx}{\mathcal B}
+\newcommand{\gate}{g}
+\newcommand{\al}{\Sigma}
+\newcommand{\ra}{\longrightarrow}
+\newcommand{\refnamepaper}{References}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\pub}[2]{\href{#1}{\textit{#2}}}
+\begin{document}
+\color{ink}
+\thispagestyle{opening}
+\pdfbookmark[1]{Title and abstract}{abstract}
+{\sffamily\bfseries\color{sea}\small DISCRETE MATHEMATICS \enspace / \enspace RECONFIGURATION\par}
+\vspace{5pt}
+{\fontsize{22.5}{26}\selectfont\bfseries
+Reachability and sharp distance bounds\\
+for reversible switch networks\par}
+\vspace{4pt}
+{\sffamily\small\href{https://github.com/NicolasDeveloper86}{\textbf{Nicolas Mendez}\enspace / \enspace github.com/NicolasDeveloper86}\hfill
+Discovery and proofs with OpenAI Codex\par}
+\vspace{3pt}
+{\color{hair}\hrule height .65pt}
+\vspace{5pt}
+
+{\small\textbf{Abstract.}
+A site may take any symbol when its neighbors permit an update. Starting from a configuration, repeatedly mark every site that could be enabled if previously marked sites were freely assignable. We prove that two configurations communicate exactly when they have the same unmarked sites with the same values, under a condition allowing different branches to prefer different symbols at a shared site. The proof constructs a path. With $k\ge 2$ marked sites, the optimal universal bound is $4k-5$ updates, attained on stars when the alphabet may grow. For binary sites, forests are precisely the graphs on which the test works for every choice of unate gates. Lean~4 verifies the reachability criterion and both distance bounds. The marking operation is known. Our contribution is an exactness criterion with feedback and conflicting preferences, together with the distance bound and its extremal examples.\par}
+
+\sect{Three switches with feedback}{An example}
+Can we tell whether one setting of a network can be changed into another without listing all possible settings? The difficulty is that a switch may be available to two neighbors, but at different times and in different positions.
+
+Consider three switches $A,B,C$ on a path. Switch $A$ can flip when $B=0$, and $C$ can flip when $B=1$. Switch $B$ can flip when $A=C=1$. A move changes exactly one switch. Figure~1 shows every possible move.
+
+\fig{paths}{1}{States are written in order $ABC$. Each line joins two states that differ by a legal flip of the indicated switch. An asterisk in a record denotes a marked position. Each row is one connected component.}
+
+From $001$, switch $A$ can change first. This makes $B$ available, and changing $B$ gives access to $C$. All three switches can move, yet only four settings are reachable. From $000$, only $A$ can ever change. The comparison must therefore use the records of \emph{both} endpoints.
+
+The middle switch helps the ends at opposite values. Both ends in turn control the middle. This is what separates our result from known criteria for a common facilitating state \cite{hart,book} and for acyclic dependencies \cite{gj07,gj08}. Section~\ref{sec:prior} proves the separation. Section~9 identifies the marking procedure with the established Boolean trapspace construction \cite{gad}.
+
+\clearpage
+\sect{Local rules and the main result}{Model and theorem}
+Let $G=(V,E)$ be a finite simple undirected graph, $n=|V|$, and let $\al$ be a nonempty alphabet. A configuration is $x\in\al^V$. Each site $i$ has a gate $\gate_i$ taking values in $\{0,1\}$ and depending only on the symbols on its neighbor set $N(i)$. We write $\gate_i(x)$ for its value. If $\gate_i(x)=1$, the site is \emph{enabled}. A legal update replaces $x_i$ by any symbol of $\al$. Since the gate ignores $x_i$, the update is reversible. We omit updates that have no effect. Write $x\sim y$ for reachability and $d(x,y)$ for the minimum number of updates when $x\sim y$.
+
+\sub{The marking test}
+For $S\subseteq V$ let $\boxx_x(S)$ consist of all assignments agreeing with $x$ outside $S$. Define
+\begin{equation}
+ S_0=\varnothing,\qquad
+ S_{t+1}=S_t\cup\{i\in V\mid \gate_i(z)=1\text{ for some }z\in\boxx_x(S_t)\}.
+ \label{eq:round}
+\end{equation}
+Every strict round adds a site. Thus $\cl(x)=S_n$ is stable. The \emph{record} $R(x)$ gives a star at each site in $\cl(x)$ and the original symbol everywhere else. The star is a new symbol outside $\al$. The assignments used to mark two sites in a round may differ, and neither assignment has to be reachable.
+
+\sub{The compatibility hypothesis}
+For $w\in N(i)$ a symbol $a$ at $w$ is \emph{helpful} to $i$ if, for all configurations $z$,
+\[
+   \gate_i(z)=1\quad\Longrightarrow\quad\gate_i(z[w\gets a])=1 .
+\]
+Here $z[w\gets a]$ changes only coordinate $w$. A helpful symbol preserves permission whenever it exists. It need not suffice to create permission.
+
+\statement{Branch compatibility}{For every $w$ and every connected component $C$ of $G-w$, some symbol $a(w,C)$ is helpful to all sites in $N(w)\cap C$. Different components may use different symbols.}
+
+On a tree the neighbors of $w$ lie in separate components of $G-w$. On a cycle they lie in the same component. The graph describes which inputs a gate \emph{may} use. An allowed input may be ignored.
+
+\statement{Theorem 1 (reachability and optimal distance)}{Assume branch compatibility. For any two configurations, $x\sim y$ if and only if $R(x)=R(y)$. Each marked site can individually be given any symbol, possibly changing other marked sites. Every unmarked site stays fixed. If $x\sim y$ and $k=|\cl(x)|$, then}
+\begin{equation}
+ d(x,y)\le D(k),\qquad D(0)=0,\quad D(1)=1,\quad D(k)=4k-5\quad(k\ge 2).
+ \label{eq:distance}
+\end{equation}
+Each bound is attained for some network and alphabet. The bound depends on the number of marked sites, even when the network is much larger. Sharpness for $k\ge 2$ is over alphabets of unrestricted size.
+
+\sub{Proof strategy}
+We show that two configurations with the same record can be brought to a common state. A switch between branches may have to change more than once. The key is to finish a branch in a way that leaves the switch enabled for the next branch.
+
+\clearpage
+\sect{From a marking to legal updates}{Invariance and restriction}
+We first prove two facts about the marking procedure. They do not require compatibility. In order to apply them recursively we allow only a specified set $S$ of sites to update. The exterior stays at its current values. In~\eqref{eq:round} start again from the empty set and admit only $i\in S$. Write $\cl_S(x)$ for the result. Call $S$ \emph{free at $x$} if $\cl_S(x)=S$. This term refers only to the marking procedure.
+
+\statement{Lemma 2 (invariance)}{A legal update in $S$ preserves $\cl_S(x)$ and the configuration outside $\cl_S(x)$. In particular, freeness of $S$ persists under legal updates in $S$.}
+
+\textit{Proof.}
+A subset $F\subseteq S$ is stable if no site in $S\setminus F$ is enabled anywhere in $\boxx_x(F)$. Induction on rounds shows that every stable set contains $\cl_S(x)$, which is itself stable. Suppose an update at $u\in S$ takes $x$ to $y$. Every stable set at $x$ contains $u$ because $u$ is enabled at $x$. Consequently $\boxx_x(F)=\boxx_y(F)$ for each such $F$. It stays stable at $y$. By reversibility the families of stable sets coincide. Their least members agree and the only changed coordinate belongs to that least member.\End
+
+Taking $S=V$ proves necessity in Theorem~1. The marked set $S=\cl(x)$ is itself free at $x$, since restricting the original rounds to $S$ loses no marked site. A nonempty free set contains an enabled site, for otherwise the first round would add nothing.
+
+\statement{Lemma 3 (restriction across a vertex)}{Suppose $S$ is free at $x$, $w\in S$, and $D\subseteq S\setminus\{w\}$. Assume no vertex of $D$ has a neighbor in $S\setminus(D\cup\{w\})$. If $x_w$ is helpful to all neighbors of $w$ in $D$, then $D$ is free at $x$.}
+
+\textit{Proof.}
+Replay the rounds on $S$, retaining only vertices of $D$. Inductively assume all retained earlier marks are available in the restricted procedure. For a new mark $i\in D$ take an enabling assignment from the original round. Replace its value at $w$ by $x_w$. This preserves permission by helpfulness if $w$ is a neighbor, and by locality otherwise. Restore every other coordinate outside $D$ to its original value. The only sites changed by this last restoration belong to $S\setminus(D\cup\{w\})$, which $i$ cannot see. The resulting assignment witnesses the mark in $D$. Every vertex of $D$ is eventually marked.\End
+
+\sub{Access to one site}
+Fix $v\in S$ with $S$ free and now assume compatibility. Pick an enabled $w\in S$. If $w=v$, set it as desired. Otherwise set $w$ to the symbol helpful toward the component of $G-w$ containing $v$. By Lemmas~2 and 3 we may restrict to the intersection of that component with $S$ and repeat. At least one site drops out per step. This sets $v$ in at most $|S|$ updates, possibly altering other sites. The harder problem is to control their final values simultaneously.
+
+For example, to set $C$ to 0 from $001$ in Figure~1, first give $A$ the value 1 that helps the middle site. Next give $B$ the value 1 that helps $C$. The three updates lead to $110$. Restoring the other two bits would give $000$, which lies in a different component.
+
+\clearpage
+\sect{Bringing a free set to a common state}{A common state}
+Assume for now that $G$ is connected. Fix a root $r\in V$. For each $v\ne r$ select a symbol $c_v$ helpful toward the component of $G-v$ containing $r$. Choose $c_r$ arbitrarily. These choices depend on the network and root, and can be shared by every starting configuration.
+
+\statement{Lemma 4 (normalization)}{If $S$ is nonempty and free at $x$, then at most $2|S|-1$ updates in $S$ suffice to give each $v\in S$ its reference symbol $c_v$. The first site considered can be any enabled $w\in S$.}
+
+\textit{Proof.}
+Use induction on $|S|$. Choose an enabled $w\in S$. Partition $S\setminus\{w\}$ into nonempty pieces $S\cap C$, where $C$ ranges over the components of the full graph $G-w$. A piece is on the root side if its component contains $r$. There is at most one such piece, and none when $w=r$.
+
+\fig{branches}{2}{A call at $w$. The arrow indicates which site helps its neighbor. The upper branch can temporarily disable $w$. What matters is that $w$ is enabled again when that branch is finished.}
+
+Handle the pieces away from the root one at a time. For $D=S\cap C$ set $w$ to $a(w,C)$. The whole set stays free by Lemma~2. Lemma~3 now makes $D$ free with its exterior held fixed. Recursively give all sites in $D$ their reference symbols.
+
+\emph{Why can we use $w$ again?} For every neighbor $v$ of $w$ in $D$, a path from $w$ to $r$ avoids $v$. Indeed, if $w\ne r$, a simple path from $w$ to $r$ continues on the root side after leaving $w$. If $w=r$ use the length-zero path. Hence $c_v$ is helpful to $w$. Compare the values just before and just after the recursive call. Replacing these neighbor values one by one by their final values preserves permission at $w$, and all its other inputs are unchanged. This comparison concerns the gate alone. Intermediate states of the call need not enable $w$.
+
+After all away pieces are finished, set $w$ to $c_w$. If a root-side piece remains, this value helps it. Apply Lemma~3 and recurse there last. With $b$ nonempty pieces $D_j$, the total cost, including at most $b+1$ updates at $w$, is bounded by
+\[
+ (b+1)+\sum_{j=1}^{b}(2|D_j|-1)=2|S|-1.
+\]
+This includes the singleton case $b=0$.\End
+
+\clearpage
+\sect{The sharp upper bound}{Counting updates}
+Suppose $R(x)=R(y)$, so that the endpoints agree off their common marked set $S$. This set is free at each end. For connected $G$ and $k=|S|\ge1$, Lemma~4 brings both endpoints to the same state in at most $2k-1$ updates each. Reverse the second path. This already proves sufficiency and the bound $4k-2$.
+
+\sub{Saving three updates}
+Take $k\ge3$. Choose a site $w_x$ enabled at $x$ in $S$ and a site $w_y$ enabled at $y$ in $S$. They may be equal. Choose a root
+\[
+ r\in S\setminus\{w_x,w_y\}.
+\]
+Construct the two paths using the same reference symbols at all nonroot sites. Use $w_x$ and $w_y$ as their respective first sites. Leave $c_r$ open for the moment.
+
+\textbf{One saving at each end.}
+In the first call of each construction there is a nonempty root-side piece, since $r$ is still present. Of the $b$ pieces only $b-1$ require a temporary choice at the first site. Its final setting already serves the root side. We therefore use at most $b$ updates there, saving one at each endpoint.
+
+\textbf{One more saving at the root.}
+In each construction follow the chain of root-side calls until the call that chooses $r$. All pieces in this last call are away from $r$. After serving them, omit the final assignment of $c_r$. This saves a budgeted update even if no pieces remain. The gate at $r$ is then enabled by the argument of Lemma~4. Each route has used at most $2k-3$ updates. The two resulting states agree everywhere except possibly at $r$, so one more update joins them. The total is at most
+% Both partial routes stop at the root.
+\[
+ 2(2k-3)+1=4k-5.
+\]
+
+\sub{Small sets and disconnected graphs}
+For $k=0$ the endpoints coincide. For $k=1$ one update suffices. For $k=2$ write $S=\{i,j\}$. If $i$ is enabled at $x$ and $j$ at $y$, first set $i$ to $y_i$. The gate at $j$ now sees exactly its inputs at $y$, so finish there. The same reasoning works with the names exchanged.
+
+Otherwise take a common enabled $i$ at the two ends. Set it to a symbol helpful to $j$ (any symbol if nonadjacent). Freeness ensures that some value at $i$ suffices to enable $j$, hence the helpful value does too. Set $j$ to $y_j$ and then $i$ to $y_i$. This uses at most three updates.
+
+For disconnected $G$, the test and the moves separate over connected components. Sum the bounds. For positive $a,b$, $D(a)+D(b)\le D(a+b)$ since $4t-D(t)$ lies between three and five for every positive $t$. Thus~\eqref{eq:distance} holds in full generality.\End
+
+\clearpage
+\sect{Stars attaining the bound}{Extremal examples}
+For $k\ge2$ let $m=k-1$. Take a star with center $z$ and leaves $1,\ldots,m$. Use an alphabet of size $\max(3,k)$ containing $0,1,\ldots,m$ and three distinct symbols $X,Y,H$. The latter may reuse the same symbols, for example $X=0$, $Y=1$, $H=2$.
+
+Leaf $i$ may change precisely when $z=i$. The center may change precisely when the vector of leaf symbols lies in
+\[
+ U=\{X,H\}^{m}\qquad\text{or}\qquad W=\{Y,H\}^{m}.
+\]
+This is compatible. Each leaf helps the center at $H$, and the center helps leaf $i$ at $i$. Compare the configurations
+\[
+ (0,X,\ldots,X) \qquad\text{and}\qquad (0,Y,\ldots,Y).
+\]
+All sites are marked at both ends. First the center is enabled, then every leaf can be enabled in the marking procedure.
+
+\fig{star}{3}{The case $k=4$. Each interior row records a change of center followed by an update at the selected leaf, shown in bold. The last move resets just the center. The route takes $11=4k-5$ moves.}
+
+\sub{Why a shorter route is impossible}
+Consider a shortest route. Consecutive updates of the center can be combined because its gate ignores its own symbol. Between center updates, at most one leaf can move. Repeated updates of that leaf can also be combined. Since no leaf can move at $z=0$, the route alternates center and leaf updates, beginning and ending at the center.
+
+Every recorded leaf vector immediately before a center update is in $U\cup W$. Consecutive such vectors differ at one leaf. Consider the first vector in $W$. Its predecessor lies in $U$. At least $m-1$ coordinates agree across that step, and each of them must be $H$. Thus at least $m-1$ leaves change twice and the remaining leaf changes at least once. There are at least $2m-1$ leaf updates and $2m$ center updates.
+
+This cost is attained. Visit leaves $1,\ldots,m-1$ and change them to $H$, change leaf $m$ directly from $X$ to $Y$, then revisit the others in reverse order to give them value $Y$. Reset the center to zero. The total is $4m-1=4k-5$. An always-enabled bit attains $D(1)=1$. A disabled bit at identical endpoints attains $D(0)=0$.\End
+
+\clearpage
+\sect{Which graphs work for every unate rule?}{The forest boundary}
+For a binary alphabet a gate is \emph{unate} if it is either nondecreasing or nonincreasing in each input separately, with the direction allowed to vary by input. Equivalently, for each input there is a helpful bit. Constant gates and ignored inputs are allowed.
+
+\statement{Theorem 5 (universal forest criterion)}{A finite simple undirected graph is a forest if and only if, for every family of binary unate gates supported on it, equality of records is equivalent to reachability.}
+
+\textit{Proof.}
+On a forest, each component of $G-w$ contains at most one neighbor of $w$. The helpful bit for that neighbor suffices, so Theorem~1 applies.
+
+Conversely, write any simple cycle as a path on bits $u_1,\ldots,u_s$, $s\ge2$, with one more vertex $d$ adjacent to both ends. Ignore extra edges. Give exterior sites constant-zero gates and identical initial values in both configurations. Introduce fixed boundary values $u_0=1$ and $u_{s+1}=0$. Use the unate rules
+\[
+   g_i=[u_{i-1}=1]\wedge[u_{i+1}=0],\qquad
+   g_d=[u_1=0]\wedge[u_s=1].
+\]
+Here brackets denote truth values. Starting at $0^s$, precisely the strings $1^j0^{s-j}$, $0\le j\le s$, occur on the path. Each move shifts the single boundary by one position. This is the local motion of cellular automaton rule 156 \cite{mm}. The combination required at $d$ never occurs. The marking procedure, however, marks the path from left to right and then marks $d$. Two starts differing only at $d$ have identical records, including the frozen exterior, and cannot communicate.\End
+
+\sub{Even actual mobility can miss a component}
+On a square in cyclic order $a,b,c,d$ take the gates
+\[
+ g_a=\neg b\wedge\neg d,\quad g_b=\neg a\vee\neg c,\quad
+ g_c=b\wedge d,\quad g_d=a\vee c .
+\]
+Direct substitution gives Figure~4. Each row is connected and every coordinate changes in each row. Even replacing the optimistic marks by the sites observed to move would fail to separate these components.
+
+\fig{square}{4}{The complete transition graph on the sixteen square configurations. Every drawn edge is reversible. Both components have record $\ast\ast\ast\ast$.}
+
+\clearpage
+\sect{Relation to established results}{Previous work}
+\label{sec:prior}
+Three earlier ideas are particularly close to our result. They concern a common facilitating state, a method for finding which variables might change, and reversible actions without directed cycles. The distinctions below concern the hypotheses and the resulting partitions of configuration space.
+
+\sub{Constrained spin models}
+Hartarsky \cite[\S2.1 and Observation~3]{hart} assigns each site an infection event that is used by all tests consulting that site. He identifies an irreducible component by the sites that can eventually update and the values of the others. Hartarsky and Toninelli \cite[Lemmas~3.5--3.6 and Corollary~3.7]{book} characterize legal paths by equality of bootstrap closures in their binary model. Their finite-volume construction goes to a common configuration in at most $n$ updates from either side.
+
+For binary gates with a globally helpful bit per site, label that bit infected. Every gate then increases with the set of infected neighbors. It is a disjunction over minimal sufficient sets of neighbors, giving the common-event formulation. Repeatedly set each newly enabled site to its helpful bit. Previous permissions persist. The ordinary bootstrap closure also includes initially infected sites that can never update. At the resulting configuration, the enabled sites are exactly the marked ones. Indeed every marking witness can be replaced by the helpful values of its earlier marks. Conversely the record determines the resulting configuration by filling the stars with helpful bits. Thus equality of the two types of closure gives the same test in this case. The linear bound $2n$ already available here is stronger than our general bound for large $k$ near $n$.
+
+\sub{Reversible planning and a separation}
+The 3S planning class uses a directed acyclic causal graph. It includes symmetrically reversible variables and also a notion of splitting by opposite demands \cite[Definitions~3.1--3.4]{gj08}. Our assumption deletes an entire site to separate its branches and permits influence in both directions along an edge. In the directed acyclic case, one can encode each permission by opposite actions with identical conditions. The construction of Gim\'enez and Jonsson \cite[Lemma~1 and Theorem~2]{gj07} already supplies the resulting independence of movable bits.
+
+\statement{Proposition 6}{Neither globally helpful binary gates nor directed acyclic binary gates can realize the partition in Figure~1 on the same three coordinates.}
+
+\textit{Proof.}
+In the two-state components the depicted edges are forced. If $1$ were globally helpful at $B$, the edge $000\leftrightarrow100$ would force $010\leftrightarrow110$. If $0$ were helpful, $010\leftrightarrow011$ would force $000\leftrightarrow001$. Each crosses components. For acyclic dependencies add sites in dependency order. Each old component gives two copies, joined if the new gate passes somewhere in it and separate otherwise. Induction makes each component a full subcube. The last row in Figure~1 varies in three bits yet contains just four states.\End
+
+\clearpage
+\sect{What the marking test computes}{Equivalent formulations}
+\sub{Boolean trapspaces}
+For binary sites define $f_i(x)=x_i\oplus g_i(x)$, where $\oplus$ is addition modulo two. An asynchronous update changes just one coordinate according to $f_i$. These are our moves, up to self-loops. The relevant unateness is that of the \emph{permissions} $g_i$, since the update functions $f_i$ may fail to be unate.
+
+A subcube fixes some coordinates and leaves all others unrestricted. The smallest subcube containing $x$ that is closed under $f$ is the \emph{principal trapspace} $T(x)$. Writing $\operatorname{hull}$ for the smallest enclosing subcube, the familiar construction \cite[\S2.5, before Example~2.4]{gad} is
+\[
+ T_0=\{x\},\qquad T_{t+1}=\operatorname{hull}\bigl(T_t\cup f(T_t)\bigr),\qquad T_n=T(x).
+\]
+Each round frees exactly the fixed coordinates whose gates succeed somewhere in the current subcube. Therefore $T_t=\boxx_x(S_t)$ on every graph. A related formulation via permissive trajectories is given by Naldi, Richard and Tonello \cite[Proposition~2]{nrt}. Their linear-cut condition requires every directed cycle to meet a vertex with one input and one output. In our encoding a site with a genuine external input has a self-loop and at least two inputs.
+
+In the trapping graph \cite[\S3.1]{gad} there is an arc from $x$ to $y$ if $y\in T(x)$. This implies $T(y)\subseteq T(x)$, so mutual reachability means equality of principal trapspaces. We have obtained the following reformulation.
+
+\statement{Corollary 7}{For branch-compatible binary controlled flips, the strongly connected components of the trapping graph coincide with the components of the actual asynchronous dynamics.}
+
+The boxes themselves can overlap, as Figure~1 illustrates. Results requiring disjointness of trapspaces of different attractors \cite[\S2]{rt} have a different conclusion. The new assertion here concerns the exactness of the component comparison. The construction of $T(x)$ is prior work.
+
+\textbf{Why both directions matter.}
+Take two bits, each enabled by the other being 1. From $11$ the box contains $00$. No real path from $11$ can enter $00$, since the last bit to turn off would require the other to be on. From $00$ the box is just $\{00\}$. Comparing both boxes detects the obstruction.
+
+\sub{Accumulating possible values in planning}
+With a finite alphabet, list for each site the neighbor assignments that enable it. For each such assignment introduce single-variable actions between all pairs of symbols. Under delete relaxation a variable accumulates possible values instead of losing its old value \cite[p.~489]{khd}. As soon as an enabling assignment is available, that variable acquires its whole alphabet. The reachable assignments under this interpretation are exactly $\boxx_x(\cl(x))$. Mutual relaxed reachability again means equality of records, so Theorem~1 makes this two-way comparison exact. Listing all the actions may be expensive for gates of large arity.
+
+\clearpage
+\sect{Verification and scope}{Evidence and limits}
+\sub{Computing a record}
+If helpful symbols are supplied, each unmarked gate needs one evaluation per round. In testing $i$ give each marked neighbor a value helpful to $i$, leaving all other inputs unchanged. If any marking witness exists, substitution of these values one by one preserves success. The assignments used for different gates may disagree. There are at most $n^2$ gate evaluations per endpoint. This count excludes the work of identifying helpful symbols and the cost of evaluating a gate. For arbitrary infinite alphabets the statement is mathematical and need not supply an effective decision procedure.
+
+\sub{Formal proof}
+The accompanying Lean~4.36.0 development uses only Lean's core library. The predicate \code{Coherent} expresses compatibility through paths avoiding the removed vertex. The statements \code{reach\_iff} and \code{test\_correct} prove equivalence with the record test and the finite-round version. The result \code{forest\_reach\_iff} proves the positive forest specialization. Covering lists allow duplicate vertices. Choosing each site once gives the stated cardinality parameters.
+
+The lemmas \code{canonical\_linear} and \code{linear\_route} certify a route to a common state and the initial bound $4k-2$ for $k>0$. The theorem \code{sharp\_route} proves $4k-5$ for $k\ge2$. Its proof leaves the root open on both routes and connects their final root values in at most one move. The proof of sharpness in \code{Star.tight} uses the certificate in Section~11. The converse for cyclic graphs in Theorem~5 is a written proof. The axiom audit permits only propositional extensionality, classical choice and quotient soundness.
+
+\sub{Independent finite checks}
+We built the transition graphs from the local gates and compared connected components with records. The tests include all binary unate rules on every tree shape through five vertices and all compatible binary rules on three small graphs with cycles. Further tests cover ternary alphabets and shortest distances. Counts include repeated configurations under different rules or restrictions.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}r@{}}
+\toprule
+Comparison & Cases checked\\
+\midrule
+Binary gate assignments on eleven graph shapes & 746,542\\
+States in those assignments & 23,014,948\\
+Three-bit rule tables, including incompatible ones & 4,096\\
+Starts for the recursive construction & 472,040\\
+Ordered pairs of distinct endpoints in the same component & 8,506,650\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+Breadth-first search gives distances $3,7,11,15,19,23,27,31$ for the stars of Section~6 with $k=2,\ldots,9$. The general result rests on the proofs, independently of these finite checks.
+
+\textbf{Reproduction.}
+Run the four checks from the companion directory using Python~3.10 or later, Node.js and Lean~4.36.0. No external libraries are needed for these checks.
+\begin{center}
+\begin{tabular*}{.95\linewidth}{@{}l@{\extracolsep{\fill}}l@{}}
+\code{python check\_lean.py} & \code{node check\_switches.js}\\
+\code{python check\_prior\_art.py} & \code{python check\_linear.py}
+\end{tabular*}
+\end{center}
+
+\clearpage
+\sect{A distance certificate for the stars}{A second lower-bound proof}
+The formal proof uses an alternative to compressing a shortest path. We give an integer function that can increase by at most one per update. This approach also accounts for detours that temporarily put an unrelated symbol on a leaf.
+
+Consider the star of Section~6. If the center has value $i\in\{1,\ldots,m\}$, leaf $i$ is selected. All leaves are unselected at any other center value. Let $a$ and $b$ count the \emph{unselected} leaves with symbols $X$ and $Y$, respectively. Write $\alpha$ for the indicator that a leaf is selected and has value $X$, and $\beta$ for the corresponding indicator for $Y$. Define
+\[
+ \Phi =
+ \begin{cases}
+  2m-2a-\alpha, & a>0,\\
+  2m-1+2b+\beta, & a=0 .
+ \end{cases}
+\]
+
+\statement{Lemma 8}{Every legal update changes $\Phi$ by at most one in absolute value.}
+
+\textit{Proof.}
+A leaf update can change only the selected leaf. The counts $a,b$ and the choice of case in the definition of $\Phi$ stay fixed. Only one indicator occurs in that case.
+
+A center update keeps the total counts $p=a+\alpha$ and $q=b+\beta$ fixed. Its permission requires all leaves to lie in one of the two sets of Section~6, so $p$ and $q$ cannot both be positive. If $p>0$, throughout the center update
+\[
+ \Phi=2m-2p+\alpha .
+\]
+For $a>0$ this follows by substitution. The only other possibility is $p=\alpha=1$ and $a=b=\beta=0$, giving the same value $2m-1$. If $p=0$, then $a=0$ and instead
+\[
+ \Phi=2m-1+2q-\beta .
+\]
+In either situation the correction is a single indicator.\End
+
+At the initial state $\Phi=0$. At the target $\Phi=4m-1$. The sum of the successive changes now gives the lower bound for every route, with no assumption of minimality.
+
+\sub{Correspondence with the formal statement}
+In \code{SwitchStar.lean}, the home symbol, the $m$ leaf selectors and the three leaf symbols are all distinct. This gives $m+4=k+3$ symbols. The proof of \code{Star.tight} combines compatibility, marking of every site at both ends, the potential bound and the general upper bound. For every $m>0$ a route with budget $L$ exists exactly when $L\ge4m-1$. The smaller alphabet of Section~6 reuses symbols across roles and is justified by the written proof there.
+
+\clearpage
+\sect{Remaining questions}{References}
+\textbf{Fixed alphabets.}
+The star construction assigns a distinct center value to each leaf. What is the greatest possible distance for a fixed alphabet, especially two symbols? A binary path already gives $2k-1$. Let the first site be unconstrained and require the preceding bit to be 1 to flip each successive site. To change $0^{k-1}1$ to $0^k$ every preceding bit must turn on and back off. Switching them on in order, changing the last bit and reversing the preparation attains this cost.
+
+\textbf{Beyond compatibility.}
+Some networks violating compatibility still pass the record test. For instance, let two vertices of a triangle require opposite values of an unconstrained third bit. The two vertices ignore each other. All states communicate. A natural question is which feedback patterns preserve exactness when conflicting demands can meet again.
+
+\sub{Contributions and research status}
+Nicolas Mendez initiated this project and asked whether a pattern seen in grid matchings extends to other systems. In the earlier grid problem, \mbox{James Propp} had suggested looking for commuting involutions.
+
+OpenAI Codex formulated the branch condition, discovered the sharp bound and the stars attaining it, and developed the reachability, distance and forest proofs. It wrote the Lean formalization, ran the computational checks, compared the literature and drafted the paper.
+
+The marking procedure and important special cases were already known. We found no exact antecedent for the branch criterion, sharp bound or universal forest theorem in the sources examined. Priority remains open. This draft awaits independent review.
+
+\begingroup
+\small
+\setlength{\parskip}{1pt}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{3pt}
+\bibitem{hart} I. Hartarsky.
+\pub{https://doi.org/10.1214/21-ECP434}{Bisection for kinetically constrained models revisited}.
+Electronic Communications in Probability \textbf{26} (2021), paper 60, 1--10.
+
+\bibitem{book} I. Hartarsky and C. Toninelli.
+\pub{https://doi.org/10.1007/978-3-031-93115-4}{Kinetically Constrained Models}.
+SpringerBriefs in Mathematical Physics, Springer, 2025.
+\href{https://arxiv.org/abs/2412.13634}{arXiv:2412.13634}.
+
+\bibitem{gj07} O. Gim\'enez and A. Jonsson.
+\pub{https://cdn.aaai.org/ICAPS/2007/ICAPS07-020.pdf}{On the hardness of planning problems with simple causal graphs}.
+Proceedings of ICAPS, 2007, 152--159.
+
+\bibitem{gj08} O. Gim\'enez and A. Jonsson.
+\pub{https://doi.org/10.1613/jair.2432}{The complexity of planning problems with simple causal graphs}.
+Journal of Artificial Intelligence Research \textbf{31} (2008), 319--351.
+
+\bibitem{gad} M. Gadouleau.
+\pub{https://combinatorialpress.com/jcmcc-articles/volume-131/trapping-and-commutative-boolean-networks/}{Trapping and commutative Boolean networks}.
+Journal of Combinatorial Mathematics and Combinatorial Computing \textbf{131} (2026), 373--408.
+\href{https://arxiv.org/abs/2604.02303}{arXiv:2604.02303}.
+
+\bibitem{nrt} A. Naldi, A. Richard and E. Tonello.
+\pub{https://doi.org/10.1007/s11047-023-09945-2}{Linear cuts in Boolean networks}.
+Natural Computing \textbf{22} (2023), 431--451.
+
+\bibitem{rt} A. Richard and E. Tonello.
+\pub{https://doi.org/10.1016/j.tcs.2023.113706}{Attractor separation and signed cycles in asynchronous Boolean networks}.
+Theoretical Computer Science \textbf{947} (2023), 113706.
+
+\bibitem{khd} M. Katz, J. Hoffmann and C. Domshlak.
+\pub{https://doi.org/10.1609/aaai.v27i1.8644}{Red-black relaxed plan heuristics}.
+Proceedings of AAAI \textbf{27} (2013), 489--495.
+
+\bibitem{mm} M. Macauley, J. McCammond and H. S. Mortveit.
+\pub{https://doi.org/10.1007/s10801-010-0231-y}{Dynamics groups of asynchronous cellular automata}.
+Journal of Algebraic Combinatorics \textbf{33} (2011), 11--35.
+\end{thebibliography}
+\endgroup
+\end{document}
