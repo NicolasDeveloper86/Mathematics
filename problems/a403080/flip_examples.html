@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can these pairings reach each other?</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f5ee;color:#183337;font:1rem/1.5 system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:clamp(16px,4vw,42px)}
+header{border-top:3px solid #183337;padding-top:12px}
+small{font-size:.77rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#00665e}
+h1{font:normal clamp(1.9rem,5vw,3.2rem)/1.08 Georgia,serif;margin:10px 0}
+p{margin:.6rem 0}
+nav,.steps,.key{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+nav{margin:18px 0}
+button{cursor:pointer;padding:9px 15px;color:inherit;border:1px solid #a5b9b4;background:#fffefa;
+  border-radius:8px;font:inherit;font-weight:600}
+button:hover{border-color:#00665e;background:#e4f3ec}
+button[aria-pressed=true]{background:#183337;color:white}
+button:focus-visible{outline:3px solid #ac4b14;outline-offset:3px}
+[hidden]{display:none}
+.key{gap:10px 22px;font-size:.9rem;margin:15px 0}
+.symbol{display:inline-grid;place-items:center;vertical-align:middle;border-radius:50%;width:21px;height:21px;
+  font-size:.8rem;font-weight:700;background:#00665e;color:white}
+.attach{background:#ffda83;color:#443112;border:2px solid #885605}
+.stripe{display:inline-block;width:24px;height:7px;border-radius:8px;background:#c3e7e2;vertical-align:middle}
+.change{height:6px;background:#bf3e18}
+.boards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+figure{border:1px solid #ccd4cc;border-radius:12px;margin:0;background:#fffefa;padding:14px}
+figcaption{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px}
+code{font:600 1em ui-monospace,monospace}
+svg{width:100%;max-width:330px;display:block;margin:6px auto 0}
+#caption{border-left:3px solid #00665e;padding-left:12px;margin:14px 0}
+.steps button{padding:7px 14px}
+footer{border-top:1px solid #ccd4cc;margin-top:18px;padding-top:12px;font-size:.92rem}
+@media(max-width:550px){figure{padding:6px;font-size:.82rem}.boards{gap:6px}nav button{padding:8px;font-size:.9rem}}
+</style>
+<main>
+<header>
+  <small>Perfect matchings &nbsp; / &nbsp; A403080</small>
+  <h1>Can these pairings reach each other?</h1>
+  <p>Every dot has one partner. A flip rearranges two or three pairs around a loop. The green dots must keep a horizontal or vertical partner, but they can change which side they point to.</p>
+</header>
+<nav aria-label="Choose a puzzle">
+  <button aria-pressed="true">6 × 6 · A detour</button>
+  <button aria-pressed="false">8 × 8 · A dead end</button>
+</nav>
+<p id="question"></p>
+<div class="steps" role="group" aria-label="Inspect a flip">
+  <button aria-pressed="true">Flip 1</button>
+  <button aria-pressed="false">Flip 2</button>
+  <button aria-pressed="false">Flip 3</button>
+</div>
+<div class="key">
+  <span><span class="symbol">1</span> Fixed mark</span>
+  <span><span class="stripe"></span> Active diagonal</span>
+  <span><span class="symbol attach">3</span> Attachment</span>
+  <span><span class="stripe change"></span> Pairs that differ</span>
+</div>
+<section aria-live="polite" aria-atomic="true">
+  <div class="boards"><figure></figure><figure></figure></div>
+  <p id="caption"></p>
+</section>
+<footer>
+  <strong>How to read a board.</strong> The diagonals run down and right. Count along each from its upper left. Read the numbered green marks in order. Write <code>1</code> if a mark pairs with a dot on the shaded diagonal and <code>0</code> if it points the other way. These digits give the route.
+  <p>The gold dot is where a partner from the far side joins the shaded diagonal. Its number gives the attachment position. Every other odd-length diagonal has exactly one dot paired horizontally or vertically. The unnumbered dots of the prescribed diagonal must pair diagonally.</p>
+</footer>
+</main>
+<script>
+// From Problem(w, -1, marks).build((route, y), outside) in flip_boards.py.
+// Ordinary slots (1, 2) throughout. Dot numbers are zero-based row-major.
+const boards = [
+{"route":"010","y":1,"pairs":[[0,1],[2,9],[3,4],[5,11],[6,12],[7,13],[8,15],[10,17],[14,21],[16,23],[18,25],[19,20],[22,29],[24,30],[26,33],[27,34],[28,35],[31,32]]},
+{"route":"001","y":1,"pairs":[[0,1],[2,9],[3,4],[5,11],[6,12],[7,14],[8,15],[10,17],[13,19],[16,23],[18,25],[20,21],[22,29],[24,30],[26,33],[27,34],[28,35],[31,32]]},
+{"route":"001","y":3,"pairs":[[0,7],[1,8],[2,9],[3,4],[5,11],[6,12],[10,17],[13,19],[14,15],[16,23],[18,25],[20,21],[22,29],[24,30],[26,33],[27,34],[28,35],[31,32]]},
+{"route":"010","y":4,"pairs":[[0,7],[1,8],[2,9],[3,4],[5,11],[6,12],[10,17],[13,14],[15,21],[16,23],[18,25],[19,20],[22,29],[24,30],[26,33],[27,34],[28,35],[31,32]]},
+{"route":"001","y":6,"pairs":[[0,8],[1,2],[3,11],[4,13],[5,6],[7,15],[9,18],[10,19],[12,21],[14,23],[16,25],[17,26],[20,29],[22,31],[24,33],[27,35],[28,37],[30,39],[32,41],[34,43],[36,45],[38,47],[40,49],[42,51],[44,52],[46,55],[48,56],[50,59],[53,62],[54,63],[57,58],[60,61]]},
+{"route":"010","y":6,"pairs":[[0,8],[1,2],[3,11],[4,13],[5,6],[7,15],[9,18],[10,19],[12,21],[14,23],[16,25],[17,26],[20,29],[22,31],[24,33],[27,36],[28,37],[30,39],[32,41],[34,35],[38,47],[40,49],[42,51],[43,52],[44,45],[46,55],[48,56],[50,59],[53,62],[54,63],[57,58],[60,61]]}
+];
+const puzzles = [
+  {n:6, offset:0, marks:[1,2,3],
+   question:'Can the gold dot go from 1 to 4 and finish with the same route? With route 010 it can sit only at 1, 4 or 6. A flip can move it at most two places. Try the three flips in order.',
+   notes:[
+     '<b>Change direction.</b> Marks 2 and 3 both turn. The new route 001 opens position 3 for the gold dot. Three pairs change.',
+     '<b>Use the opening.</b> The gold dot moves two places, from 1 to 3. The route stays 001. Three pairs change.',
+     '<b>Return to the original route.</b> Marks 2 and 3 turn back as the gold dot moves to 4. Three pairs change. The detour succeeds.'
+   ]},
+  {n:8, offset:-2, marks:[1,4,5],
+   question:'Can marks 4 and 5 exchange directions? Both boards have the gold dot at 6. Here the shaded diagonal lies on the other side of the numbered marks.',
+   notes:[
+     '<b>Four pairs would have to change.</b> The gap after mark 1 fixes its direction. Marks 4 and 5 must turn together. With route 001 the gold dot can sit at 1, 3 or 6, so it cannot move away from 6 first. Turning the marks while moving the gold dot would still replace two marked pairs, the gold pair and a diagonal pair on the opposite side. That exceeds the three-pair limit.'
+   ]}
+];
+const select = s => document.querySelector(s);
+const modes = document.querySelectorAll('nav button');
+const steps = document.querySelectorAll('.steps button');
+const figures = document.querySelectorAll('figure');
+function draw(p, board, other, heading) {
+  const {n,offset,marks} = p;
+  const span = n*48;
+  const x = v => 24 + 48*(v%n);
+  const y = v => 24 + 48*Math.floor(v/n);
+  const active = t => (t-1-offset)*n + t-1;
+  const mark = v => Math.floor(v/n) === v%n+1 && marks.includes(v%n+1);
+  const otherEdges = new Set(other.pairs.map(String));
+  function line(a,b,color,width) {
+    return '<line x1="'+x(a)+'" y1="'+y(a)+'" x2="'+x(b)+'" y2="'+y(b)+'" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round"/>';
+  }
+  let svg = line(active(1),active(n+offset),'#c3e7e2',28);
+  let diff = [];
+  for (const pair of board.pairs) {
+    const changed = !otherEdges.has(String(pair));
+    if (changed) diff.push(pair);
+    svg += line(...pair,changed?'#bf3e18':'#829394',changed?8:4);
+  }
+  for (let v=0; v<n*n; v++) {
+    const gold = v===active(board.y);
+    const numbered = mark(v) || gold;
+    svg += '<circle cx="'+x(v)+'" cy="'+y(v)+'" r="'+(numbered?12:5)+'" fill="'+
+      (gold?'#ffda83':numbered?'#00665e':'#183337')+'" stroke="'+(gold?'#885605':'#fffefa')+'" stroke-width="1.6"/>';
+    if (numbered) svg += '<text x="'+x(v)+'" y="'+(y(v)+5)+'" text-anchor="middle" fill="'+
+      (gold?'#443112':'white')+'" font-size="15" font-weight="700">'+(gold?board.y:v%n+1)+'</text>';
+  }
+  const point = v => 'row '+(Math.floor(v/n)+1)+', column '+(v%n+1);
+  const alt = diff.map(([a,b])=>point(a)+' to '+point(b)).join('. ');
+  return '<figcaption><strong>'+heading+'</strong><span>Route <code>'+board.route+'</code> · Gold '+board.y+
+    '</span></figcaption><svg role="img" aria-label="Pairs that differ. '+alt+'" viewBox="0 0 '+span+' '+span+'">'+svg+'</svg>';
+}
+function show(mode,step) {
+  const p = puzzles[mode];
+  const i = mode ? 4 : step;
+  modes.forEach((b,j)=>b.setAttribute('aria-pressed',j===mode));
+  steps.forEach((b,j)=>b.setAttribute('aria-pressed',j===step));
+  select('.steps').hidden = Boolean(mode);
+  select('#question').textContent = p.question;
+  select('#caption').innerHTML = p.notes[step];
+  figures[0].innerHTML = draw(p,boards[i],boards[i+1],mode?'Start':'Before');
+  figures[1].innerHTML = draw(p,boards[i+1],boards[i],mode?'Goal':'After');
+}
+modes.forEach((b,j)=>b.onclick=()=>show(j,0));
+steps.forEach((b,j)=>b.onclick=()=>show(0,j));
+show(0,0);
+</script>
+</html>

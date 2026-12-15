@@ -47,8 +47,8 @@ For $q=2,p=5$ the minimum is 8. Take $y=6$ and routes 010 and 001. This is a dif
 
 Parity obstructions in dimer dynamics have precedents, including [Ioselevich, Ivanov and Feigel’man, §III](https://arxiv.org/pdf/cond-mat/0206451#page=4). The comparison here concerns a specific imposed pattern and the explicit distance bound. No priority claim is made.
 
-## Reproduction and next question
+## Reproduction and follow-up
 
 Run `python -B problems/a403080/verify_prior_art.py` at the project root. For the short-move checks the program builds every matching on sides 4 and 6, groups by the complete one-line prescription and compares every pair within each group. Two distinct perfect matchings differ in disjoint alternating cycles. Four or six changed edges necessarily form one cycle. The search therefore checks every allowed adjacency at these sizes. The general gap proof does not depend on that computation.
 
-**Next question.** Within each fixed run-parity class, which intervals of possible attachments can be connected? The $(1,4,7)$ example shows why one must also track the position of the far attachment.
+**Follow-up.** The [fixed-route rule](ATTACHMENTS.md) describes exactly which attachments are connected when the route stays fixed. It gives the five components for $(1,4,7)$. The [complete rule](REACHABILITY.md) allows changes of route and proves exactly when a detour reconnects separated intervals.

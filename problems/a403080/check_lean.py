@@ -14,6 +14,19 @@ SWITCH_MODULES = (
     "SwitchBoards", "SwitchLocality", "SwitchBits", "SwitchInterior",
     "SwitchAction", "SwitchCounts", "Switches",
 )
+REACH_MODULES = (
+    "ReachBase", "ReachEdges", "ReachNormal", "ReachFinite",
+    "ReachLower", "ReachUpper", "ReachCounts", "ReachCoordinates",
+    "ReachGridLines", "ReachOne", "ReachIncidence", "ReachMetric",
+    "ReachOrdinary", "ReachOtherEdges", "ReachProduct", "ReachIndex",
+    "ReachCross", "ReachCrossChanges", "ReachDiagonal", "ReachMatch",
+    "ReachSupport", "ReachLift", "ReachClassification",
+    "ReachCycleBase", "ReachDegree", "ReachCycle", "Reachability", "ReachExamples",
+    "ComponentSums", "ComponentLift", "ComponentTransfer", "ComponentSize",
+    "ComponentResults", "RunCount", "IsolatedCount",
+    "RunBridgeBase", "RunLayout", "RunBarriers", "RunGaps", "RunLocal",
+    "RunEncode", "RunForward", "RunEquality", "RunDecode", "RunGrid",
+)
 
 
 def run(lean, build, file, count, *options):
@@ -62,6 +75,14 @@ def main():
                 run(lean, build, ROOT / f"{module}.lean", 0,
                     "-o", str(Path(build) / f"{module}.olean"))
             run(lean, build, ROOT / "ReviewSwitches.lean", 31)
+            for module in REACH_MODULES:
+                run(lean, build, ROOT / f"{module}.lean", 0,
+                    "-o", str(Path(build) / f"{module}.olean"))
+            run(lean, build, ROOT / "ReviewReachability.lean", 33,
+                "-o", str(Path(build) / "ReviewReachability.olean"))
+            run(lean, build, ROOT / "AuditComponents.lean", 12)
+            run(lean, build, ROOT / "AuditFast.lean", 24)
+            run(lean, build, ROOT / "ReviewComponents.lean", 4)
     print("All requested files compiled. Only allowed axioms appeared in the reports.")
 
 

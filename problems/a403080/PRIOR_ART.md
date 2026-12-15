@@ -1,5 +1,7 @@
 # What was already known about the switches?
 
+**Follow-up, 15 December 2026.** The [reachability review](REACHABILITY_PRIOR_ART.md) covers the complete classification under four- and six-cycle flips, the earlier ladder and butterfly moves, and additional GitHub projects. The counts of search results below describe the earlier switch review.
+
 **Review date 13 December 2026.** The most relevant earlier result I found is a theorem about pairs of edges in a graph. It lets us recover the local count after a change of representation. The complete [one-line map](SWITCHES.md) is a plausible specific application of known machinery. I did not locate a prior statement of that map. The evidence does not settle priority.
 
 **Scope.** The search concentrated on the one-line result, how the factor of four arises, and what its switches accomplish. It does not establish the status of the [two-line formula](TWO_LINES.md) or the [third-highest count](FOUR_FEWER.md). See [the source record](SOURCES.md) for the earlier work. The Lean results certify the switch statements in the grid model. The reductions and comparisons developed below have written arguments and numerical checks.
